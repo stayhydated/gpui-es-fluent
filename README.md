@@ -9,7 +9,7 @@
 an embedded `es-fluent` manager in GPUI global state, so every view can localize
 typed messages and labels through its app context.
 
-The 0.5 release line requires Rust 1.100 or newer, GPUI Kit 0.11.0, and
+The 0.6 release line requires Rust 1.100 or newer, GPUI Kit 0.12.0, and
 es-fluent 0.22.0.
 Use an `App` from the same GPUI release family as this library.
 The 0.4 release line uses GPUI Kit 0.9; the 0.3 line uses GPUI Kit 0.8.

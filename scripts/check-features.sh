@@ -46,7 +46,7 @@ publish = false
 
 [dependencies]
 es-fluent = "=0.22.0"
-gpui = { package = "gpui-pre", version = "=0.3.14", default-features = false }
+gpui = { package = "gpui-pre", version = "=0.3.15", default-features = false }
 gpui-es-fluent = { path = "$repo_dir", $dependency }
 unic-langid = "0.9.6"
 EOF
