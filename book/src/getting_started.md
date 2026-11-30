@@ -12,8 +12,8 @@ command. Add these dependencies to the application:
 [dependencies]
 es-fluent = "0.22.0"
 es-fluent-manager-embedded = "0.22.0"
-gpui-kit = "=0.11.0"
-gpui-es-fluent = "0.5"
+gpui-kit = "=0.12.0"
+gpui-es-fluent = "0.6"
 unic-langid = "0.9.6"
 
 [build-dependencies]
