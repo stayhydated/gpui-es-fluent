@@ -18,9 +18,9 @@ version = "0.6.0"
 
 [workspace.dependencies]
 dioxus = { default-features = false, version = "0.7.10" }
-stayhydated-dioxus = { git = "https://github.com/stayhydated/shared", rev = "c6c6f2298fab7681ee4200343d881fdbd614259a" }
-stayhydated-site = { git = "https://github.com/stayhydated/shared", rev = "c6c6f2298fab7681ee4200343d881fdbd614259a" }
-stayhydated-xtask = { git = "https://github.com/stayhydated/shared", rev = "c6c6f2298fab7681ee4200343d881fdbd614259a" }
+stayhydated-dioxus = { git = "https://github.com/stayhydated/shared", rev = "725f956bc796433e9cecf6a58494a4f8702e7efa" }
+stayhydated-site = { git = "https://github.com/stayhydated/shared", rev = "725f956bc796433e9cecf6a58494a4f8702e7efa" }
+stayhydated-xtask = { git = "https://github.com/stayhydated/shared", rev = "725f956bc796433e9cecf6a58494a4f8702e7efa" }
 
 [features]
 component = [ "gpui-kit/component", "dep:thiserror" ]
