@@ -448,6 +448,31 @@ mod tests {
         }
     }
 
+    struct FallbackText;
+
+    impl FluentLabel for FallbackText {
+        fn fluent_label_key() -> StaticFluentMessageKey {
+            use es_fluent::registry::__macro::{
+                static_domain, static_entry_id, static_message_key_with_fallback,
+            };
+            static_message_key_with_fallback(
+                TEST_DOMAIN,
+                static_domain(TEST_DOMAIN),
+                static_entry_id("missing_entry"),
+                "fallback_text",
+            )
+        }
+    }
+
+    impl FluentMessage for FallbackText {
+        fn to_fluent_string_with(
+            &self,
+            localize: &mut es_fluent::FluentMessageLookup<'_>,
+        ) -> String {
+            localize(Self::fluent_label_key(), None)
+        }
+    }
+
     fn force_inventory_link() {
         INVENTORY_ONCE.call_once(|| {
             let _ = &TEST_MODULE;
@@ -505,6 +530,22 @@ mod tests {
             cx.update(|cx| {
                 assert_eq!(try_localize_message(&*cx, &TestMessage), None);
                 assert_eq!(try_localize_label::<TestLabel>(&*cx), None);
+            })
+        });
+    }
+
+    #[test]
+    fn app_try_helpers_distinguish_missing_resources_from_source_name_fallbacks() {
+        with_test_app(|cx| {
+            cx.update(|cx| {
+                init_with_language(cx, language("fr")).unwrap();
+                assert_eq!(localize_message(&*cx, &TestMessage), "Bonjour du test");
+
+                let message: &dyn FluentMessage = &FallbackText;
+                assert_eq!(try_localize_message(&*cx, message), None);
+                assert_eq!(try_localize_label::<FallbackText>(&*cx), None);
+                assert_eq!(localize_message(&*cx, message), "fallback_text");
+                assert_eq!(localize_label::<FallbackText>(&*cx), "fallback_text");
             })
         });
     }
