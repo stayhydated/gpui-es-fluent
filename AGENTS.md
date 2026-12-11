@@ -40,6 +40,7 @@ Run the narrowest check for the changed surface:
 
 - Public crate behavior: `cargo test -p gpui-es-fluent --locked`.
 - Component behavior: `cargo test -p gpui-es-fluent --all-features --locked`.
+- Native demo UI: `cargo test -p gpui-es-fluent-demo --example demo --features ui-tests --locked`.
 - README and rustdoc: `cargo doc -p gpui-es-fluent --all-features --no-deps --locked`
   and `cargo test -p gpui-es-fluent --doc --all-features --locked` for examples.
 - Markdown: `rumdl check README.md AGENTS.md book/src`.

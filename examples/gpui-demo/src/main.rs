@@ -154,7 +154,7 @@ impl Render for LocaleDemo {
     }
 }
 
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(all(test, feature = "ui-tests", not(target_family = "wasm")))]
 #[gpui_kit::test]
 fn locale_button_switches_the_demo_and_component_locale(cx: &mut gpui_kit::TestAppContext) {
     use gpui_kit::test::TestWindowExt as _;
