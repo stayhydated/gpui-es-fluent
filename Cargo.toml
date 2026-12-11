@@ -9,6 +9,9 @@ publish = true
 repository = "https://github.com/stayhydated/gpui-es-fluent"
 readme = "README.md"
 
+[package.metadata.docs.rs]
+all-features = true
+
 [workspace]
 members = [ ".", "examples/gpui-demo", "web", "xtask" ]
 resolver = "3"
