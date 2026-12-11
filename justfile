@@ -29,6 +29,12 @@ check:
 test:
     cargo test --workspace --all-features --locked
 
+# Compile isolated consumers without demo or test features.
+features:
+    bash scripts/check-features.sh default
+    bash scripts/check-features.sh no-default
+    bash scripts/check-features.sh component
+
 cov:
     cargo llvm-cov --workspace --all-features --all-targets --locked \
         --exclude gpui-es-fluent-demo \

@@ -26,11 +26,13 @@ pub fn check_component_app(app: &mut gpui::App) {
     let _ = gpui_es_fluent::init_from_component_locale(app);
     let _ = gpui_es_fluent::set_component_locale(app, "fr");
     let _ = gpui_es_fluent::component_language();
+    let _ = gpui_es_fluent::sync_component_locale(&*app);
 }'
     ;;
   *) printf 'Unknown feature selection: %s\n' "$selection" >&2; exit 2 ;;
 esac
 
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 repo_dir=$(pwd)
 consumer=$(mktemp -d)
 trap 'rm -rf "$consumer"' EXIT
@@ -55,6 +57,8 @@ printf '%s\n' "$api" > "$consumer/src/lib.rs"
 # Seed resolution with the workspace lock, then admit the new consumer root.
 # No demo or dev-dependencies can enable the component feature here.
 cp Cargo.lock "$consumer/Cargo.lock"
-cargo metadata --manifest-path "$consumer/Cargo.toml" --format-version 1 > /dev/null
+# Avoid fetching dependencies for unrelated platforms on a native check.
+cargo metadata --manifest-path "$consumer/Cargo.toml" --format-version 1 \
+  --filter-platform "$(rustc --print host-tuple)" > /dev/null
 cargo check --manifest-path "$consumer/Cargo.toml" --lib --locked \
   --target-dir "${CARGO_TARGET_DIR:-$repo_dir/target/feature-consumers}"
