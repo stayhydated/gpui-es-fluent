@@ -60,5 +60,16 @@ cp Cargo.lock "$consumer/Cargo.lock"
 # Avoid fetching dependencies for unrelated platforms on a native check.
 cargo metadata --manifest-path "$consumer/Cargo.toml" --format-version 1 \
   --filter-platform "$(rustc --print host-tuple)" > /dev/null
+
+# A successful compile alone cannot detect accidental component activation.
+if [[ $selection != component ]]; then
+  dependencies=$(cargo tree --manifest-path "$consumer/Cargo.toml" --locked \
+    --edges normal --prefix none --format '{p}')
+  if grep -q '^gpui-component v' <<< "$dependencies"; then
+    printf 'Unexpected gpui-component dependency in the %s consumer\n' "$selection" >&2
+    exit 1
+  fi
+fi
+
 cargo check --manifest-path "$consumer/Cargo.toml" --lib --locked \
   --target-dir "${CARGO_TARGET_DIR:-$repo_dir/target/feature-consumers}"
