@@ -153,3 +153,33 @@ impl Render for LocaleDemo {
             )
     }
 }
+
+#[cfg(all(test, not(target_family = "wasm")))]
+#[gpui_kit::test]
+fn locale_button_switches_the_demo_and_component_locale(cx: &mut gpui_kit::TestAppContext) {
+    use gpui_kit::test::TestWindowExt as _;
+
+    cx.update(launch);
+    let window = cx.read(|cx| cx.windows().pop().expect("the demo window should open"));
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        assert_eq!(
+            window.find("change-locale").label(),
+            Some("Lire en français")
+        );
+
+        for (locale, heading, button) in [
+            ("fr-FR", "Une vue GPUI, deux langues", "Read in English"),
+            ("en", "One GPUI view, two locales", "Lire en français"),
+        ] {
+            window.click("change-locale", cx);
+            assert_eq!(&*gpui_kit::component::locale(), locale);
+            assert_eq!(
+                gpui_es_fluent::localize_message(&*cx, &DemoMessages::Heading),
+                heading
+            );
+            assert_eq!(window.find("change-locale").label(), Some(button));
+        }
+    })
+    .unwrap();
+}

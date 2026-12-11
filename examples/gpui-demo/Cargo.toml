@@ -10,6 +10,7 @@ autobins = false
 [[example]]
 name = "demo"
 path = "src/main.rs"
+test = true
 
 [dependencies]
 es-fluent = "=0.22.0"
@@ -21,6 +22,9 @@ gpui-kit = "=0.12.0"
 console_error_panic_hook = "0.1.7"
 ttf-inter = { default-features = false, features = [ "regular" ], version = "0.1.0" }
 wasm-bindgen = "0.2.130"
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+gpui-kit = { features = [ "test-support" ], version = "=0.12.0" }
 
 [lib]
 crate-type = [ "cdylib", "rlib" ]
