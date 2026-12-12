@@ -29,11 +29,12 @@ check:
 test:
     cargo test --workspace --all-features --locked
 
-# Compile isolated consumers without demo or test features.
+# Check isolated GPUI and manager consumers.
 features:
     bash scripts/check-features.sh default
     bash scripts/check-features.sh no-default
     bash scripts/check-features.sh component
+    bash scripts/check-features.sh manager
 
 cov:
     cargo llvm-cov --workspace --all-features --all-targets --locked \

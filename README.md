@@ -27,7 +27,8 @@ build-script tracking, and embedded module registration.
 
 ## Features
 
-No optional features are enabled by default.
+No optional features are enabled by default. Both the default and
+`default-features = false` builds include GPUI globals and app helpers.
 
 | Feature | Default | Purpose |
 | --- | --- | --- |
@@ -36,6 +37,29 @@ No optional features are enabled by default.
 `set_component_locale` validates and initializes the replacement manager before
 changing either locale state. See the [public API][api] for the component and
 embedded-manager helpers.
+
+## Use a manager without GPUI
+
+For a message library or command-line tool, depend directly on `es-fluent` and
+`es-fluent-manager-embedded` (both `=0.22.0`). Keep the catalog registration
+with the messages. The [demo library][demo] follows this pattern, with the UI
+dependencies confined to examples and tests.
+
+Only the GPUI host needs `gpui-es-fluent`. It can install a manager prepared
+by the library and keep its selected language:
+
+```rust
+use es_fluent_manager_embedded::EmbeddedI18n;
+use gpui_es_fluent::I18n;
+use gpui_kit::App;
+
+fn install(cx: &mut App, manager: EmbeddedI18n) {
+    cx.set_global(I18n::from(manager));
+}
+```
+
+This replaces any existing global. Clones of the same manager share locale
+changes. Installing it does not update the GPUI Kit component locale.
 
 ## Example
 

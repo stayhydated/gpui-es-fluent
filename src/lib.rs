@@ -14,6 +14,14 @@ pub struct I18n {
     manager: EmbeddedI18n,
 }
 
+/// Wraps an existing manager without rediscovering modules or changing its
+/// active language. Clones of the manager share subsequent locale changes.
+impl From<EmbeddedI18n> for I18n {
+    fn from(manager: EmbeddedI18n) -> Self {
+        Self { manager }
+    }
+}
+
 impl I18n {
     /// Creates a localization manager without selecting an active language.
     ///
@@ -22,9 +30,7 @@ impl I18n {
     /// Returns [`EmbeddedInitError`] when the embedded localization manager
     /// cannot be initialized.
     pub fn new() -> Result<Self, EmbeddedInitError> {
-        Ok(Self {
-            manager: EmbeddedI18n::try_new()?,
-        })
+        EmbeddedI18n::try_new().map(Self::from)
     }
 
     /// Creates a localization manager initialized with the requested language.
@@ -36,9 +42,7 @@ impl I18n {
     pub fn new_with_language(
         language: impl Into<LanguageIdentifier>,
     ) -> Result<Self, EmbeddedInitError> {
-        Ok(Self {
-            manager: EmbeddedI18n::try_new_with_language(language)?,
-        })
+        EmbeddedI18n::try_new_with_language(language).map(Self::from)
     }
 
     /// Returns the underlying embedded localization manager.
@@ -513,6 +517,25 @@ mod tests {
 
         assert_eq!(i18n.localize_message(&TestMessage), "Bonjour du test");
         assert_eq!(i18n.localize_label::<TestLabel>(), "Etiquette de test");
+    }
+
+    #[test]
+    fn installed_manager_retains_and_shares_its_language() {
+        force_inventory_link();
+        let manager = EmbeddedI18n::try_new_with_language(language("en-US")).unwrap();
+
+        with_test_app(|cx| {
+            cx.update(|cx| {
+                cx.set_global(I18n::from(manager.clone()));
+                assert_eq!(localize_message(&*cx, &TestMessage), "Hello from test");
+
+                manager.select_language(language("fr")).unwrap();
+                assert_eq!(localize_label::<TestLabel>(&*cx), "Etiquette de test");
+
+                change_locale(cx, language("en-US")).unwrap();
+                assert_eq!(manager.localize_message(&TestMessage), "Hello from test");
+            })
+        });
     }
 
     #[test]

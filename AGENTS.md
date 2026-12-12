@@ -46,8 +46,9 @@ Run the narrowest check for the changed surface:
 - Markdown: `rumdl check README.md AGENTS.md book/src`.
 - Repository quality: `just quality` with the versioned CI tools installed
   and Docker available.
-- Facade features: `bash scripts/check-features.sh <selection>` with `default`,
-  `no-default`, or `component`; each uses an isolated consumer without demo features.
+- Isolated consumers: `bash scripts/check-features.sh <selection>` with `default`,
+  `no-default`, `component`, or `manager`. The manager check runs the demo catalogs
+  without GPUI or Dioxus.
 - Dependency policy: `cargo deny --workspace --locked --all-features check advisories sources`.
 - Book content: `cargo xtask build book` and `cargo xtask build llms-txt`.
 - Wasm demo: `cargo xtask build gpui-demo` uses nightly.
