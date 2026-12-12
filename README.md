@@ -9,8 +9,10 @@
 an embedded `es-fluent` manager in GPUI global state, so every view can localize
 typed messages and labels through its app context.
 
-The 0.6 release line requires Rust 1.100 or newer, GPUI Kit 0.12.0, and
-es-fluent 0.22.0.
+The 0.7 release line requires Rust 1.100 or newer, GPUI Kit 0.12.0, and
+es-fluent 0.23.0. When upgrading from 0.6, update message libraries, embedded
+managers, build scripts, and the `es-fluent-cli` checker together. The 0.22
+checker can miss translations for messages derived with 0.23.
 Use an `App` from the same GPUI release family as this library.
 The 0.4 release line uses GPUI Kit 0.9; the 0.3 line uses GPUI Kit 0.8.
 Message-owning packages provide their locale configuration, fallback assets,
@@ -41,7 +43,7 @@ embedded-manager helpers.
 ## Use a manager without GPUI
 
 For a message library or command-line tool, depend directly on `es-fluent` and
-`es-fluent-manager-embedded` (both `=0.22.0`). Keep the catalog registration
+`es-fluent-manager-embedded` (both `=0.23.0`). Keep the catalog registration
 with the messages. The [demo library][demo] follows this pattern, with the UI
 dependencies confined to examples and tests.
 

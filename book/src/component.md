@@ -6,7 +6,7 @@ embedded `I18n` global aligned:
 ```toml
 [dependencies]
 gpui-kit = "=0.12.0"
-gpui-es-fluent = { version = "0.6", features = ["component"] }
+gpui-es-fluent = { version = "0.7", features = ["component"] }
 ```
 
 Use the published `gpui-kit` facade so the application and `gpui-es-fluent`
