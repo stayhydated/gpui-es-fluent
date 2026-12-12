@@ -286,7 +286,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        selection: [default, no-default, component]
+        selection: [default, no-default, component, manager]
     env:
       SCCACHE_CONF: ${{ github.workspace }}/.github/sccache.toml
 
@@ -301,7 +301,7 @@ jobs:
           version: "v0.21.0"
       - name: Install Linux dependencies
         uses: ./.github/actions/install-linux-deps
-      - name: Compile an isolated facade consumer
+      - name: Check an isolated consumer
         run: bash scripts/check-features.sh '${{ matrix.selection }}'
 
   publication:

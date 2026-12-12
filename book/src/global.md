@@ -76,3 +76,43 @@ let manager = cx.global::<gpui_es_fluent::I18n>().manager();
 
 `manager()` returns a shared reference. Use the facade's locale helpers for the
 common selection workflows.
+
+## Share a manager with a library that has no UI
+
+Keep messages, locale assets and module registration in the library as in
+[Getting started](getting_started.md). Its manifest only needs the Fluent
+dependencies for localization:
+
+```toml
+[dependencies]
+es-fluent = "=0.22.0"
+es-fluent-manager-embedded = "=0.22.0"
+
+[build-dependencies]
+es-fluent-build = "=0.22.0"
+```
+
+The library can prepare translations before the app starts:
+
+```rust,ignore
+use es_fluent::unic_langid::LanguageIdentifier;
+use es_fluent_manager_embedded::EmbeddedI18n;
+
+let english = "en".parse::<LanguageIdentifier>()?;
+let manager = EmbeddedI18n::try_new_with_language(english)?;
+let text = manager.localize_message(&AppMessage::Welcome);
+```
+
+Add `gpui-es-fluent` in the GPUI host. Disabling the facade's default features
+still includes GPUI, so a standalone library should use the embedded manager
+directly. Install it during app setup:
+
+```rust,ignore
+cx.set_global(gpui_es_fluent::I18n::from(manager.clone()));
+```
+
+This replaces an existing global and preserves the manager's language.
+The library and app now share locale changes through the same manager. Notify
+the owning view after a change. Replacing the global later, including through
+`set_component_locale`, installs a different manager. Existing clones continue
+to refer to the previous one.
