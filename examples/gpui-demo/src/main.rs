@@ -65,7 +65,7 @@ fn launch(cx: &mut App) {
     let options = WindowOptions::default();
 
     cx.open_window(options, |window, cx| {
-        let view = cx.new(|_| LocaleDemo::default());
+        let view = cx.new(|_| LocaleDemo);
         cx.new(|cx| Root::new(view, window, cx).bg(cx.theme().background))
     })
     .expect("the GPUI demo window should open");
@@ -104,15 +104,13 @@ fn apply_oled_theme(cx: &mut App) {
     Theme::sync_base(cx);
 }
 
-#[derive(Default)]
-struct LocaleDemo {
-    french: bool,
-}
+struct LocaleDemo;
 
 impl LocaleDemo {
     fn toggle_locale(&mut self, cx: &mut Context<Self>) {
-        self.french = !self.french;
-        let locale = if self.french { "fr-FR" } else { "en" };
+        let is_french = gpui_es_fluent::component_language()
+            .is_ok_and(|current| current.language.as_str() == "fr");
+        let locale = if is_french { "en" } else { "fr-FR" };
         gpui_es_fluent::set_component_locale(cx, locale)
             .expect("the selected demo locale should initialize");
         cx.notify();
@@ -180,6 +178,21 @@ fn locale_button_switches_the_demo_and_component_locale(cx: &mut gpui_kit::TestA
             );
             assert_eq!(window.find("change-locale").label(), Some(button));
         }
+
+        // Another part of the application can switch locales between clicks.
+        gpui_es_fluent::set_component_locale(cx, "fr-FR").unwrap();
+        window.render_frame(cx);
+        assert_eq!(
+            window.find("change-locale").label(),
+            Some("Read in English")
+        );
+
+        window.click("change-locale", cx);
+        assert_eq!(&*gpui_kit::component::locale(), "en");
+        assert_eq!(
+            window.find("change-locale").label(),
+            Some("Lire en français")
+        );
     })
     .unwrap();
 }

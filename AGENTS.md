@@ -54,6 +54,15 @@ Run the narrowest check for the changed surface:
 - Catalog: `cargo xtask build web`; `just web-build` runs the complete
   publication build.
 
+The Pages helper expects Dioxus output under the workspace's `target/dx`.
+If `CARGO_TARGET_DIR` points outside the workspace, Dioxus adds a per-checkout
+directory there. Run this command from the repository root in a POSIX shell
+to keep the shared cache for `xtask` and direct Dioxus to the expected path.
+
+```sh
+CARGO_TARGET_DIR="$PWD/target" cargo run --locked --target-dir "$CARGO_TARGET_DIR" -p xtask -- build web
+```
+
 Use `.github/workflows/ci.yml` when reproducing the workspace checks required
 by CI. Report which checks ran, which failed, and which were not run.
 

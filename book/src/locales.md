@@ -68,8 +68,8 @@ owning `gpui_kit::Context<T>` after a successful change, as shown above.
 
 ## Track a typed language choice
 
-Applications with `es-fluent-lang` and `strum` can generate a
-supported-language enum that meets the `CurrentLanguage<L>` bounds:
+Use `es-fluent-lang` and `strum` to generate an enum from the application's
+locale directories. The enum meets the `CurrentLanguage<L>` bounds.
 
 ```toml
 [dependencies]
@@ -77,20 +77,49 @@ es-fluent-lang = "0.21"
 strum = { version = "0.28.0", features = ["derive"] }
 ```
 
+The built-in language names in `es-fluent-lang` 0.21 register with the 0.21
+manager. The 0.22 embedded manager cannot find them, so
+`try_localize_message` returns `None` for those names. Use `custom` to look up
+language names in the application's own Fluent catalogs.
+
 ```rust,ignore
 use es_fluent_lang::es_fluent_language;
 use strum::EnumIter;
 
-#[es_fluent_language]
+#[es_fluent_language(custom)]
 #[derive(EnumIter)]
 pub enum Languages {}
 ```
 
-Install the typed value as a second GPUI global:
+Use each language's exact locale tag as a message ID in every catalog.
+For a package named `language-picker`, add these entries to
+`assets/i18n/en/language-picker.ftl`.
+
+```ftl
+en = English
+fr-FR = French (France)
+```
+
+In `assets/i18n/fr-FR/language-picker.ftl`, translate both names into French.
+
+```ftl
+en = anglais
+fr-FR = français (France)
+```
+
+At startup, install both globals with the same initial language. `Languages`
+implements `FluentMessage`, so render a choice with `localize_message`.
 
 ```rust,ignore
-cx.set_global(gpui_es_fluent::CurrentLanguage(Languages::default()));
+let initial = Languages::default();
+gpui_es_fluent::init_with_language(cx, initial)?;
+cx.set_global(gpui_es_fluent::CurrentLanguage(initial));
+
+let label = gpui_es_fluent::localize_message(&*cx, &Languages::FrFr);
 ```
+
+With `en` as the fallback language, this lookup returns “French (France)”.
+After switching to `fr-FR`, the same lookup returns “français (France)”.
 
 `CurrentLanguage` is application-managed state. Locale helpers do not update it,
 so keep both globals synchronized in the locale-selection handler:
