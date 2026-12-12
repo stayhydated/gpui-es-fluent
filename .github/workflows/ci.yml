@@ -26,7 +26,7 @@ jobs:
       - name: Install Linux dependencies
         uses: ./.github/actions/install-linux-deps
       - name: Check every demo locale
-        uses: stayhydated/es-fluent/crates/es-fluent-cli@ffb90f5e25c54747d8fdbd7bb48cf5cfcb95509b # es-fluent-cli-v0.22.0
+        uses: stayhydated/es-fluent/crates/es-fluent-cli@939f5ef1dbfc337817c8856214da13f1bf1a10e6 # es-fluent-cli-v0.22.0
         with:
           path: .
           all_locales: true
