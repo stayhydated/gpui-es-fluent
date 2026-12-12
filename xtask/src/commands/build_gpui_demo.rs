@@ -1,7 +1,7 @@
 use stayhydated_xtask::trunk::{TrunkDemoBuildConfig, TrunkDemoPageConfig};
 
 pub fn run() -> anyhow::Result<()> {
-    let workspace_root = stayhydated_xtask::workspace_root_from_xtask_manifest()?;
+    let workspace_root = super::workspace_root()?;
     stayhydated_xtask::trunk::build(
         &TrunkDemoBuildConfig::builder()
             .workspace_root(workspace_root)

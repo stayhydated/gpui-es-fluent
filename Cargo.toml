@@ -9,6 +9,9 @@ publish = true
 repository = "https://github.com/stayhydated/gpui-es-fluent"
 readme = "README.md"
 
+[package.metadata.docs.rs]
+all-features = true
+
 [workspace]
 members = [ ".", "examples/gpui-demo", "web", "xtask" ]
 resolver = "3"
@@ -18,9 +21,9 @@ version = "0.6.0"
 
 [workspace.dependencies]
 dioxus = { default-features = false, version = "0.7.10" }
-stayhydated-dioxus = { git = "https://github.com/stayhydated/shared", rev = "725f956bc796433e9cecf6a58494a4f8702e7efa" }
-stayhydated-site = { git = "https://github.com/stayhydated/shared", rev = "725f956bc796433e9cecf6a58494a4f8702e7efa" }
-stayhydated-xtask = { git = "https://github.com/stayhydated/shared", rev = "725f956bc796433e9cecf6a58494a4f8702e7efa" }
+stayhydated-dioxus = { git = "https://github.com/stayhydated/shared", rev = "dff72ff515a396952ecca2375547f759a0e97b2c" }
+stayhydated-site = { git = "https://github.com/stayhydated/shared", rev = "dff72ff515a396952ecca2375547f759a0e97b2c" }
+stayhydated-xtask = { git = "https://github.com/stayhydated/shared", rev = "dff72ff515a396952ecca2375547f759a0e97b2c" }
 
 [features]
 component = [ "gpui-kit/component", "dep:thiserror" ]

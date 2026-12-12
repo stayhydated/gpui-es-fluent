@@ -40,6 +40,7 @@ Run the narrowest check for the changed surface:
 
 - Public crate behavior: `cargo test -p gpui-es-fluent --locked`.
 - Component behavior: `cargo test -p gpui-es-fluent --all-features --locked`.
+- Native demo UI: `cargo test -p gpui-es-fluent-demo --example demo --features ui-tests --locked`.
 - README and rustdoc: `cargo doc -p gpui-es-fluent --all-features --no-deps --locked`
   and `cargo test -p gpui-es-fluent --doc --all-features --locked` for examples.
 - Markdown: `rumdl check README.md AGENTS.md book/src`.
@@ -52,6 +53,15 @@ Run the narrowest check for the changed surface:
 - Wasm demo: `cargo xtask build gpui-demo` uses nightly.
 - Catalog: `cargo xtask build web`; `just web-build` runs the complete
   publication build.
+
+The Pages helper expects Dioxus output under the workspace's `target/dx`.
+If `CARGO_TARGET_DIR` points outside the workspace, Dioxus adds a per-checkout
+directory there. Run this command from the repository root in a POSIX shell
+to keep the shared cache for `xtask` and direct Dioxus to the expected path.
+
+```sh
+CARGO_TARGET_DIR="$PWD/target" cargo run --locked --target-dir "$CARGO_TARGET_DIR" -p xtask -- build web
+```
 
 Use `.github/workflows/ci.yml` when reproducing the workspace checks required
 by CI. Report which checks ran, which failed, and which were not run.

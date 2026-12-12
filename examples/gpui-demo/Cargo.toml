@@ -10,6 +10,11 @@ autobins = false
 [[example]]
 name = "demo"
 path = "src/main.rs"
+test = true
+
+# Examples also compile dev-dependencies, so keep the UI harness opt-in.
+[features]
+ui-tests = [ "gpui-kit/test-support" ]
 
 [dependencies]
 es-fluent = "=0.22.0"

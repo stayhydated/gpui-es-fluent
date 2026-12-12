@@ -448,6 +448,31 @@ mod tests {
         }
     }
 
+    struct FallbackText;
+
+    impl FluentLabel for FallbackText {
+        fn fluent_label_key() -> StaticFluentMessageKey {
+            use es_fluent::registry::__macro::{
+                static_domain, static_entry_id, static_message_key_with_fallback,
+            };
+            static_message_key_with_fallback(
+                TEST_DOMAIN,
+                static_domain(TEST_DOMAIN),
+                static_entry_id("missing_entry"),
+                "fallback_text",
+            )
+        }
+    }
+
+    impl FluentMessage for FallbackText {
+        fn to_fluent_string_with(
+            &self,
+            localize: &mut es_fluent::FluentMessageLookup<'_>,
+        ) -> String {
+            localize(Self::fluent_label_key(), None)
+        }
+    }
+
     fn force_inventory_link() {
         INVENTORY_ONCE.call_once(|| {
             let _ = &TEST_MODULE;
@@ -510,6 +535,22 @@ mod tests {
     }
 
     #[test]
+    fn app_try_helpers_distinguish_missing_resources_from_source_name_fallbacks() {
+        with_test_app(|cx| {
+            cx.update(|cx| {
+                init_with_language(cx, language("fr")).unwrap();
+                assert_eq!(localize_message(&*cx, &TestMessage), "Bonjour du test");
+
+                let message: &dyn FluentMessage = &FallbackText;
+                assert_eq!(try_localize_message(&*cx, message), None);
+                assert_eq!(try_localize_label::<FallbackText>(&*cx), None);
+                assert_eq!(localize_message(&*cx, message), "fallback_text");
+                assert_eq!(localize_label::<FallbackText>(&*cx), "fallback_text");
+            })
+        });
+    }
+
+    #[test]
     #[should_panic(expected = "gpui-es-fluent I18n global is not installed")]
     fn app_localize_message_panics_without_i18n_global() {
         with_test_app(|cx| {
@@ -528,14 +569,11 @@ mod tests {
                 init(cx).unwrap();
                 assert_eq!(try_localize_message(&*cx, &TestMessage), None);
 
-                let initial = cx.global::<I18n>().manager() as *const EmbeddedI18n;
+                let initial = cx.global::<I18n>().clone();
                 init(cx).unwrap();
-                assert_eq!(
-                    cx.global::<I18n>().manager() as *const EmbeddedI18n,
-                    initial
-                );
 
                 change_locale(cx, language("en-US")).unwrap();
+                assert_eq!(initial.localize_message(&TestMessage), "Hello from test");
                 assert_eq!(
                     try_localize_message(&*cx, &TestMessage),
                     Some("Hello from test".to_string())
@@ -605,10 +643,27 @@ mod tests {
     static COMPONENT_LOCALE_LOCK: Mutex<()> = Mutex::new(());
 
     #[cfg(feature = "component")]
-    fn component_locale_lock() -> std::sync::MutexGuard<'static, ()> {
-        COMPONENT_LOCALE_LOCK
+    struct ComponentLocaleGuard {
+        _lock: std::sync::MutexGuard<'static, ()>,
+        previous: String,
+    }
+
+    #[cfg(feature = "component")]
+    impl Drop for ComponentLocaleGuard {
+        fn drop(&mut self) {
+            gpui_kit::component::set_locale(&self.previous);
+        }
+    }
+
+    #[cfg(feature = "component")]
+    fn component_locale_lock() -> ComponentLocaleGuard {
+        let lock = COMPONENT_LOCALE_LOCK
             .lock()
-            .unwrap_or_else(|error| error.into_inner())
+            .unwrap_or_else(|error| error.into_inner());
+        ComponentLocaleGuard {
+            _lock: lock,
+            previous: gpui_kit::component::locale().to_string(),
+        }
     }
 
     #[cfg(feature = "component")]
@@ -624,7 +679,6 @@ mod tests {
             component_language(),
             Err(ComponentLocaleError::InvalidLocale { locale, .. }) if locale == "not a locale"
         );
-        gpui_kit::component::set_locale("en-US");
     }
 
     #[cfg(feature = "component")]
@@ -636,6 +690,10 @@ mod tests {
 
         with_test_app(|cx| {
             cx.update(|cx| {
+                init_from_component_locale(cx).unwrap();
+                assert_eq!(localize_message(&*cx, &TestMessage), "Hello from test");
+
+                gpui_kit::component::set_locale("fr");
                 init_from_component_locale(cx).unwrap();
                 assert_eq!(localize_message(&*cx, &TestMessage), "Hello from test");
             })
@@ -693,7 +751,6 @@ mod tests {
                 assert_eq!(localize_message(&*cx, &TestMessage), "Bonjour du test");
             })
         });
-        gpui_kit::component::set_locale("en-US");
     }
 
     #[cfg(feature = "component")]
@@ -715,6 +772,29 @@ mod tests {
 
     #[cfg(feature = "component")]
     #[test]
+    fn failed_sync_preserves_translations_and_leaves_external_locale_untouched() {
+        let _guard = component_locale_lock();
+        force_inventory_link();
+
+        with_test_app(|cx| {
+            cx.update(|cx| {
+                init_with_language(cx, language("fr")).unwrap();
+                gpui_kit::component::set_locale("de");
+
+                assert_matches!(
+                    sync_component_locale(&*cx),
+                    Err(ComponentLocaleError::Selection(
+                        LocalizationError::LanguageNotSupported(rejected)
+                    )) if rejected == language("de")
+                );
+                assert_eq!(&*gpui_kit::component::locale(), "de");
+                assert_eq!(localize_message(&*cx, &TestMessage), "Bonjour du test");
+            })
+        });
+    }
+
+    #[cfg(feature = "component")]
+    #[test]
     fn sync_component_locale_returns_language_without_i18n_global() {
         let _guard = component_locale_lock();
         gpui_kit::component::set_locale("fr");
@@ -722,6 +802,7 @@ mod tests {
         with_test_app(|cx| {
             cx.update(|cx| {
                 assert_eq!(sync_component_locale(&*cx).unwrap(), language("fr"));
+                assert!(cx.try_global::<I18n>().is_none());
             })
         });
     }
