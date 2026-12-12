@@ -85,11 +85,11 @@ dependencies for localization:
 
 ```toml
 [dependencies]
-es-fluent = "=0.22.0"
-es-fluent-manager-embedded = "=0.22.0"
+es-fluent = "=0.23.0"
+es-fluent-manager-embedded = "=0.23.0"
 
 [build-dependencies]
-es-fluent-build = "=0.22.0"
+es-fluent-build = "=0.23.0"
 ```
 
 The library can prepare translations before the app starts:

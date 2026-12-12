@@ -70,11 +70,11 @@ publish = false
 [workspace]
 
 [dependencies]
-es-fluent = "=0.22.0"
+es-fluent = "=0.23.0"
 EOF
 if [[ $selection == manager ]]; then
   cat >> "$consumer/Cargo.toml" <<EOF
-es-fluent-manager-embedded = "=0.22.0"
+es-fluent-manager-embedded = "=0.23.0"
 gpui-es-fluent-demo = { path = "$repo_dir/examples/gpui-demo" }
 EOF
 else
