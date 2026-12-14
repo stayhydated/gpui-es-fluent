@@ -16,7 +16,7 @@ const DEMO_MARKER: &str = "gpui-es-fluent-demo";
 fn main() {
     gpui_kit::application()
         .with_assets(gpui_kit::assets::Assets::new(""))
-        .run(launch);
+        .run(|cx| launch(cx).detach_and_log_err(cx));
 }
 
 #[cfg(target_family = "wasm")]
@@ -32,7 +32,7 @@ pub fn start() -> Result<(), JsValue> {
     let app =
         gpui_kit::platform::single_threaded_web().with_assets(gpui_kit::assets::Assets::new(""));
     APPLICATION.with(|application| {
-        *application.borrow_mut() = Some(app.run_embedded(launch));
+        *application.borrow_mut() = Some(app.run_embedded(|cx| launch(cx).detach_and_log_err(cx)));
     });
     Ok(())
 }
@@ -40,7 +40,7 @@ pub fn start() -> Result<(), JsValue> {
 #[cfg(target_family = "wasm")]
 fn main() {}
 
-fn launch(cx: &mut App) {
+fn launch(cx: &mut App) -> gpui_kit::Task<gpui_kit::Result<gpui_kit::WindowHandle<Root>>> {
     gpui_kit::init(cx);
 
     #[cfg(target_family = "wasm")]
@@ -64,12 +64,17 @@ fn launch(cx: &mut App) {
     #[cfg(target_family = "wasm")]
     let options = WindowOptions::default();
 
-    cx.open_window(options, |window, cx| {
+    let window = cx.open_window(options, |window, cx| {
         let view = cx.new(|_| LocaleDemo);
         cx.new(|cx| Root::new(view, window, cx).bg(cx.theme().background))
+    });
+    cx.spawn(async move |cx| {
+        let result = window.await;
+        if result.is_ok() {
+            cx.update(|cx| cx.activate(true));
+        }
+        result
     })
-    .expect("the GPUI demo window should open");
-    cx.activate(true);
 }
 
 fn apply_oled_theme(cx: &mut App) {
@@ -154,12 +159,14 @@ impl Render for LocaleDemo {
 
 #[cfg(all(test, feature = "ui-tests", not(target_family = "wasm")))]
 #[gpui_kit::test]
-fn locale_button_switches_the_demo_and_component_locale(cx: &mut gpui_kit::TestAppContext) {
+async fn locale_button_switches_the_demo_and_component_locale(cx: &mut gpui_kit::TestAppContext) {
     use gpui_kit::test::TestWindowExt as _;
 
-    cx.update(launch);
-    let window = cx.read(|cx| cx.windows().pop().expect("the demo window should open"));
-    cx.update_window(window, |_, window, cx| {
+    let window = cx
+        .update(launch)
+        .await
+        .expect("the demo window should open");
+    cx.update_window(window.into(), |_, window, cx| {
         window.render_frame(cx);
         assert_eq!(
             window.find("change-locale").label(),
