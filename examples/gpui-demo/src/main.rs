@@ -64,12 +64,16 @@ fn launch(cx: &mut App) {
     #[cfg(target_family = "wasm")]
     let options = WindowOptions::default();
 
-    cx.open_window(options, |window, cx| {
+    let window = cx.open_window(options, |window, cx| {
         let view = cx.new(|_| LocaleDemo);
         cx.new(|cx| Root::new(view, window, cx).bg(cx.theme().background))
+    });
+    cx.spawn(async move |cx| {
+        window.await?;
+        cx.update(|cx| cx.activate(true));
+        Ok(())
     })
-    .expect("the GPUI demo window should open");
-    cx.activate(true);
+    .detach_and_log_err(cx);
 }
 
 fn apply_oled_theme(cx: &mut App) {
