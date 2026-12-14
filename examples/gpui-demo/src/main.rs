@@ -69,9 +69,11 @@ fn launch(cx: &mut App) {
         cx.new(|cx| Root::new(view, window, cx).bg(cx.theme().background))
     });
     cx.spawn(async move |cx| {
-        window.await?;
-        cx.update(|cx| cx.activate(true));
-        Ok(())
+        let result = window.await;
+        if result.is_ok() {
+            cx.update(|cx| cx.activate(true));
+        }
+        result.map(|_| ())
     })
     .detach_and_log_err(cx);
 }
