@@ -79,7 +79,7 @@ gpui-es-fluent-demo = { path = "$repo_dir/examples/gpui-demo" }
 EOF
 else
   cat >> "$consumer/Cargo.toml" <<EOF
-gpui = { package = "gpui-pre", version = "=0.3.15", default-features = false }
+gpui = { version = "=0.3.0", default-features = false }
 gpui-es-fluent = { path = "$repo_dir", $dependency }
 unic-langid = "0.9.6"
 EOF
@@ -98,7 +98,7 @@ dependencies=$(cargo tree --manifest-path "$consumer/Cargo.toml" --locked \
   --edges normal,build --prefix none --format '{p}' | awk '{print $1}' | sort -u)
 cargo_command='check'
 if [[ $selection == manager ]]; then
-  if grep -vx 'gpui-es-fluent-demo' <<< "$dependencies" | grep -E '^(gpui|dioxus)(-|$)'; then
+  if grep -vx 'gpui-es-fluent-demo' <<< "$dependencies" | grep -E '^(gpui|dioxus)([-_]|$)'; then
     printf 'Unexpected UI dependency in the manager consumer\n' >&2
     exit 1
   fi

@@ -18,8 +18,8 @@ Add these dependencies to the application.
 [dependencies]
 es-fluent = "=0.23.0"
 es-fluent-manager-embedded = "=0.23.0"
-gpui-kit = "=0.12.0"
-gpui-es-fluent = "0.7"
+gpui-kit = "=1.0.0"
+gpui-es-fluent = "0.8"
 unic-langid = "0.9.6"
 
 [build-dependencies]

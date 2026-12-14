@@ -23,7 +23,7 @@ es-fluent-manager-embedded = "=0.23.0"
 # The catalog library is also usable by consumers without a UI.
 [dev-dependencies]
 gpui-es-fluent = { features = [ "component" ], path = "../.." }
-gpui-kit = "=0.12.0"
+gpui-kit = "=1.0.0"
 
 [target.'cfg(target_family = "wasm")'.dev-dependencies]
 console_error_panic_hook = "0.1.7"
