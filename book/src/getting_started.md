@@ -5,7 +5,7 @@ global with an active language, and renders the message from a GPUI context.
 
 ## Prerequisites
 
-Use Rust 1.100 or newer and an existing GPUI application. Install the matching
+Use Rust 1.101.0 or newer and an existing GPUI application. Install the matching
 CLI so it can check messages derived with ES Fluent 0.23.
 
 ```sh

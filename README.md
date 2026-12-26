@@ -9,7 +9,7 @@
 an embedded `es-fluent` manager in GPUI global state, so every view can localize
 typed messages and labels through its app context.
 
-The 0.8 release line requires Rust 1.100 or newer, GPUI Kit 1.0.0, and
+The current source tree requires Rust 1.101.0 or newer, GPUI Kit 1.0.0, and
 es-fluent 0.23.0. When upgrading from 0.6, update message libraries, embedded
 managers, build scripts, and the `es-fluent-cli` checker together. The 0.22
 checker can miss translations for messages derived with 0.23.

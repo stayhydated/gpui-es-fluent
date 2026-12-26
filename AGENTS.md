@@ -51,7 +51,9 @@ Run the narrowest check for the changed surface:
   without GPUI or Dioxus.
 - Dependency policy: `cargo deny --workspace --locked --all-features check advisories sources`.
 - Book content: `cargo xtask build book` and `cargo xtask build llms-txt`.
-- Wasm demo: `cargo xtask build gpui-demo` uses nightly.
+- Wasm demo: `cargo xtask build gpui-demo` runs the task on stable and Trunk
+  on nightly. GPUI's locked `wasm_thread` dependency needs the unstable
+  `stdarch_wasm_atomic_wait` feature on `wasm32-unknown-unknown`.
 - Catalog: `cargo xtask build web`; `just web-build` runs the complete
   publication build.
 

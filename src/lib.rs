@@ -362,6 +362,7 @@ mod tests {
         ModuleData, ModuleDomain,
     };
     use std::assert_matches;
+    use std::mem::DropGuard;
     #[cfg(feature = "component")]
     use std::sync::Mutex;
     use std::sync::Once;
@@ -496,9 +497,8 @@ mod tests {
     }
 
     fn with_test_app(test: impl FnOnce(&mut gpui_kit::TestAppContext)) {
-        let mut cx = gpui_kit::TestAppContext::single();
+        let mut cx = DropGuard::new(gpui_kit::TestAppContext::single(), |cx| cx.quit());
         test(&mut cx);
-        cx.quit();
     }
 
     #[test]
@@ -666,27 +666,14 @@ mod tests {
     static COMPONENT_LOCALE_LOCK: Mutex<()> = Mutex::new(());
 
     #[cfg(feature = "component")]
-    struct ComponentLocaleGuard {
-        _lock: std::sync::MutexGuard<'static, ()>,
-        previous: String,
-    }
-
-    #[cfg(feature = "component")]
-    impl Drop for ComponentLocaleGuard {
-        fn drop(&mut self) {
-            gpui_kit::component::set_locale(&self.previous);
-        }
-    }
-
-    #[cfg(feature = "component")]
-    fn component_locale_lock() -> ComponentLocaleGuard {
+    fn component_locale_lock() -> impl Drop {
         let lock = COMPONENT_LOCALE_LOCK
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        ComponentLocaleGuard {
-            _lock: lock,
-            previous: gpui_kit::component::locale().to_string(),
-        }
+        let previous = gpui_kit::component::locale();
+        DropGuard::new(lock, move |_lock| {
+            gpui_kit::component::set_locale(&previous)
+        })
     }
 
     #[cfg(feature = "component")]
