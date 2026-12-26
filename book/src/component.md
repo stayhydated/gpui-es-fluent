@@ -1,12 +1,12 @@
 # GPUI Kit component integration
 
-Enable the `component` feature to keep GPUI Kit component locale state and the
-embedded `I18n` global aligned:
+To keep the GPUI Kit component locale and the embedded `I18n` global aligned,
+start with the dependencies in [Getting started](getting_started.md).
+From the application directory, enable `component` on the existing
+`gpui-es-fluent` dependency.
 
-```toml
-[dependencies]
-gpui-kit = "=1.0.0"
-gpui-es-fluent = { version = "0.7", features = ["component"] }
+```sh
+cargo add gpui-es-fluent --features component
 ```
 
 Use the published `gpui-kit` facade so the application and `gpui-es-fluent`
