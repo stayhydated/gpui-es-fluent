@@ -1,7 +1,7 @@
 [package]
 name = "gpui-es-fluent-demo"
 version.workspace = true
-rust-version = "1.100.0"
+rust-version.workspace = true
 edition = "2024"
 license = "Unlicense"
 publish = false
@@ -28,7 +28,7 @@ gpui-kit = "=1.0.0"
 [target.'cfg(target_family = "wasm")'.dev-dependencies]
 console_error_panic_hook = "0.1.7"
 ttf-inter = { default-features = false, features = [ "regular" ], version = "0.1.0" }
-wasm-bindgen = "0.2.130"
+wasm-bindgen = "0.2.131"
 
 [lib]
 crate-type = [ "cdylib", "rlib" ]
