@@ -39,7 +39,11 @@ cx.notify();
 
 The returned `LanguageIdentifier` is the canonical parsed locale. A successful
 call replaces `I18n`, updates the component locale, and makes subsequent
-lookups use the selected language. These helpers use the best-effort module
+lookups use the selected language. Views that
+[observe `I18n`](locales.md#change-the-runtime-locale) receive this update
+without a separate `cx.notify()` in the handler.
+
+These helpers use the best-effort module
 selection described in [Selecting locales](locales.md#require-every-application-module).
 
 ## Synchronize an external change
@@ -53,9 +57,10 @@ let language = gpui_es_fluent::sync_component_locale(cx)?;
 cx.notify();
 ```
 
-`sync_component_locale` validates and returns the component language even when
-`I18n` is absent; it installs no global in that case. Use
-`init_from_component_locale` to install one.
+`sync_component_locale` updates the manager through a shared context, so it
+does not notify `I18n` observers. Refresh the affected views after it succeeds.
+When `I18n` is absent, it validates and returns the component language without
+installing a global. Use `init_from_component_locale` to install one.
 
 Use `component_language()` when code only needs to read and validate the
 component locale.

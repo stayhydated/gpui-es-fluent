@@ -1,6 +1,7 @@
 #[cfg(target_family = "wasm")]
 use std::{borrow::Cow, cell::RefCell};
 
+use gpui_es_fluent::I18n;
 use gpui_es_fluent_demo::DemoMessages;
 use gpui_kit::component::theme::{Theme, ThemeMode};
 use gpui_kit::component::{ActiveTheme as _, Root, button::Button};
@@ -65,7 +66,9 @@ fn launch(cx: &mut App) -> gpui_kit::Task<gpui_kit::Result<gpui_kit::WindowHandl
     let options = WindowOptions::default();
 
     let window = cx.open_window(options, |window, cx| {
-        let view = cx.new(|_| LocaleDemo);
+        let view = cx.new(|cx| LocaleDemo {
+            _locale_subscription: cx.observe_global::<I18n>(|_, cx| cx.notify()),
+        });
         cx.new(|cx| Root::new(view, window, cx).bg(cx.theme().background))
     });
     cx.spawn(async move |cx| {
@@ -109,7 +112,9 @@ fn apply_oled_theme(cx: &mut App) {
     Theme::sync_base(cx);
 }
 
-struct LocaleDemo;
+struct LocaleDemo {
+    _locale_subscription: gpui_kit::Subscription,
+}
 
 impl LocaleDemo {
     fn toggle_locale(&mut self, cx: &mut Context<Self>) {
@@ -118,7 +123,6 @@ impl LocaleDemo {
         let locale = if is_french { "en" } else { "fr-FR" };
         gpui_es_fluent::set_component_locale(cx, locale)
             .expect("the selected demo locale should initialize");
-        cx.notify();
     }
 }
 
@@ -185,10 +189,12 @@ async fn locale_button_switches_the_demo_and_component_locale(cx: &mut gpui_kit:
             );
             assert_eq!(window.find("change-locale").label(), Some(button));
         }
+    })
+    .unwrap();
 
-        // Another part of the application can switch locales between clicks.
-        gpui_es_fluent::set_component_locale(cx, "fr-FR").unwrap();
-        window.render_frame(cx);
+    // A change outside this window should refresh its label without a forced frame.
+    cx.update(|cx| gpui_es_fluent::set_component_locale(cx, "fr-FR").unwrap());
+    cx.update_window(window.into(), |_, window, cx| {
         assert_eq!(
             window.find("change-locale").label(),
             Some("Read in English")
