@@ -72,7 +72,11 @@ the view and store the returned `gpui_kit::Subscription` in a field on it.
 let subscription = cx.observe_global::<gpui_es_fluent::I18n>(|_, cx| cx.notify());
 ```
 
-`change_locale` and `replace_with_language` notify observers on success.
+`change_locale` and `replace_with_language` notify observers on success,
+even when the selected locale is already active. Keep locale selection in
+the user action handler. Calling either helper unconditionally from an
+`I18n` observer can trigger the same observer again in a loop.
+
 A rejected locale leaves the previous translations in place and sends no
 notification. Selecting a language directly on the embedded manager bypasses
 GPUI, so notify the affected views yourself in that case.

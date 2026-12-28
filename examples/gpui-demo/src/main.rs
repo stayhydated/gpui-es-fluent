@@ -116,21 +116,14 @@ struct LocaleDemo {
     _locale_subscription: gpui_kit::Subscription,
 }
 
-impl LocaleDemo {
-    fn toggle_locale(&mut self, cx: &mut Context<Self>) {
-        let is_french = gpui_es_fluent::component_language()
-            .is_ok_and(|current| current.language.as_str() == "fr");
-        let locale = if is_french { "en" } else { "fr-FR" };
-        gpui_es_fluent::set_component_locale(cx, locale)
-            .expect("the selected demo locale should initialize");
-    }
-}
-
 impl Render for LocaleDemo {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let heading = gpui_es_fluent::localize_message(cx, &DemoMessages::Heading);
         let body = gpui_es_fluent::localize_message(cx, &DemoMessages::Body);
+        // The embedded locale can change independently of GPUI Kit. Read the
+        // button's label and destination from the same catalog.
         let button = gpui_es_fluent::localize_message(cx, &DemoMessages::ChangeLocale);
+        let target = gpui_es_fluent::localize_message(cx, &DemoMessages::ChangeLocaleTarget);
 
         div()
             .id("gpui-es-fluent-demo")
@@ -154,9 +147,10 @@ impl Render for LocaleDemo {
             .child(
                 Button::new("change-locale")
                     .label(button)
-                    .on_click(cx.listener(|this, _event, _window, cx| {
-                        this.toggle_locale(cx);
-                    })),
+                    .on_click(move |_, _, cx| {
+                        gpui_es_fluent::set_component_locale(cx, &target)
+                            .expect("the selected demo locale should initialize");
+                    }),
             )
     }
 }
@@ -164,6 +158,7 @@ impl Render for LocaleDemo {
 #[cfg(all(test, feature = "ui-tests", not(target_family = "wasm")))]
 #[gpui_kit::test]
 async fn locale_button_switches_the_demo_and_component_locale(cx: &mut gpui_kit::TestAppContext) {
+    use es_fluent::unic_langid::LanguageIdentifier;
     use gpui_kit::test::TestWindowExt as _;
 
     let window = cx
@@ -192,20 +187,39 @@ async fn locale_button_switches_the_demo_and_component_locale(cx: &mut gpui_kit:
     })
     .unwrap();
 
-    // A change outside this window should refresh its label without a forced frame.
-    cx.update(|cx| gpui_es_fluent::set_component_locale(cx, "fr-FR").unwrap());
-    cx.update_window(window.into(), |_, window, cx| {
-        assert_eq!(
-            window.find("change-locale").label(),
-            Some("Read in English")
-        );
+    // Each path starts in English. Only set_component_locale also switches GPUI Kit.
+    let mut check_external_switch = |switch: fn(&mut App)| {
+        cx.update(|cx| gpui_es_fluent::set_component_locale(cx, "en").unwrap());
+        cx.update(switch);
+        cx.update_window(window.into(), |_, window, cx| {
+            // Observe the refreshed label without forcing a frame.
+            assert_eq!(
+                window.find("change-locale").label(),
+                Some("Read in English")
+            );
 
-        window.click("change-locale", cx);
-        assert_eq!(&*gpui_kit::component::locale(), "en");
-        assert_eq!(
-            window.find("change-locale").label(),
-            Some("Lire en français")
-        );
-    })
-    .unwrap();
+            window.click("change-locale", cx);
+            assert_eq!(&*gpui_kit::component::locale(), "en");
+            assert_eq!(
+                gpui_es_fluent::localize_message(cx, &DemoMessages::Heading),
+                "One GPUI view, two locales"
+            );
+            assert_eq!(
+                window.find("change-locale").label(),
+                Some("Lire en français")
+            );
+        })
+        .unwrap();
+    };
+    check_external_switch(|cx| {
+        gpui_es_fluent::set_component_locale(cx, "fr-FR").unwrap();
+    });
+    check_external_switch(|cx| {
+        let french = "fr-FR".parse::<LanguageIdentifier>().unwrap();
+        gpui_es_fluent::change_locale(cx, french).unwrap();
+    });
+    check_external_switch(|cx| {
+        let french = "fr-FR".parse::<LanguageIdentifier>().unwrap();
+        gpui_es_fluent::replace_with_language(cx, french).unwrap();
+    });
 }

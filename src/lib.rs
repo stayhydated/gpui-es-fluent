@@ -200,8 +200,10 @@ fn installed_i18n(cx: &App) -> &I18n {
 /// Changes the active locale on the installed [`I18n`] global.
 ///
 /// This expects [`init`], [`init_with_language`], or [`replace_with_language`] to
-/// have installed the global first. A successful selection notifies GPUI's
-/// [`I18n`] observers. A failed selection preserves the previous translations
+/// have installed the global first. Every successful selection queues a GPUI
+/// notification for [`I18n`], even when the locale is already active. Calling
+/// this function unconditionally from an [`I18n`] observer can cause a
+/// notification loop. A failed selection preserves the previous translations
 /// and sends no notification.
 ///
 /// # Errors
@@ -638,20 +640,24 @@ mod tests {
             let observed = cx.update(|cx| {
                 init_with_language(cx, language("en-US")).unwrap();
                 cx.new(|cx| {
-                    cx.observe_global::<I18n>(|text, cx| {
-                        *text = Some(localize_message(cx, &TestMessage));
+                    cx.observe_global::<I18n>(|messages: &mut Vec<String>, cx| {
+                        messages.push(localize_message(cx, &TestMessage));
                     })
                     .detach();
-                    None
+                    Vec::new()
                 })
             });
 
             cx.update(|cx| change_locale(cx, language("de")))
                 .unwrap_err();
-            cx.read(|cx| assert!(observed.read(cx).is_none()));
+            cx.read(|cx| assert!(observed.read(cx).is_empty()));
 
             cx.update(|cx| change_locale(cx, language("fr"))).unwrap();
-            cx.read(|cx| assert_eq!(observed.read(cx).as_deref(), Some("Bonjour du test")));
+            cx.read(|cx| assert_eq!(observed.read(cx), &["Bonjour du test"]));
+
+            // Reselecting the active language is also a successful request.
+            cx.update(|cx| change_locale(cx, language("fr"))).unwrap();
+            cx.read(|cx| assert_eq!(observed.read(cx), &["Bonjour du test", "Bonjour du test"]));
         });
     }
 

@@ -25,8 +25,9 @@ build-script tracking, and embedded module registration.
   Their `try_*` counterparts return `None` when the global or translation is absent.
 - `init_with_language` preserves an installed global. Use `change_locale` to
   update it or `replace_with_language` to install a new one. Both notify
-  `I18n` observers on success. A view can call `cx.notify()` in its observer
-  to refresh even when another view changes the locale.
+  `I18n` observers on success, even when reselecting the active locale.
+  Refresh the view with `cx.notify()` in its observer. Unconditionally
+  selecting a locale there can trigger a notification loop.
 
 ## Features
 
