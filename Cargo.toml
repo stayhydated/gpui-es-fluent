@@ -18,21 +18,21 @@ resolver = "3"
 
 [workspace.package]
 rust-version = "1.101.0"
-version = "0.8.0"
+version = "0.9.0"
 
 [workspace.dependencies]
 dioxus = { default-features = false, version = "0.7.10" }
-stayhydated-dioxus = { git = "https://github.com/stayhydated/shared", rev = "c6c3a95e8e377d498b86c7a19211dd9fa2512a9d" }
-stayhydated-site = { git = "https://github.com/stayhydated/shared", rev = "c6c3a95e8e377d498b86c7a19211dd9fa2512a9d" }
-stayhydated-xtask = { git = "https://github.com/stayhydated/shared", rev = "c6c3a95e8e377d498b86c7a19211dd9fa2512a9d" }
+stayhydated-dioxus = { git = "https://github.com/stayhydated/shared", rev = "57b5f675f5bea930e0583c14f6cb0c222d57c887" }
+stayhydated-site = { git = "https://github.com/stayhydated/shared", rev = "57b5f675f5bea930e0583c14f6cb0c222d57c887" }
+stayhydated-xtask = { git = "https://github.com/stayhydated/shared", rev = "57b5f675f5bea930e0583c14f6cb0c222d57c887" }
 
 [features]
 component = [ "gpui-kit/component", "dep:thiserror" ]
 default = [  ]
 
 [dependencies]
-es-fluent = "=0.23.0"
-es-fluent-manager-embedded = "=0.23.0"
+es-fluent = "=0.24.0"
+es-fluent-manager-embedded = "=0.24.0"
 gpui-kit = { default-features = false, features = [ "gpui-pre", "x11" ], version = "=1.0.0" }
 strum = "0.28.0"
 thiserror = { optional = true, version = "2.0.21" }
