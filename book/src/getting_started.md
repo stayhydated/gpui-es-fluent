@@ -6,24 +6,24 @@ global with an active language, and renders the message from a GPUI context.
 ## Prerequisites
 
 Use Rust 1.101.0 or newer and an existing GPUI application. Install the matching
-CLI so it can check messages derived with ES Fluent 0.23.
+CLI so it can check messages derived with ES Fluent 0.24.
 
 ```sh
-cargo install es-fluent-cli --version '=0.23.0' --locked
+cargo install es-fluent-cli --version '=0.24.0' --locked
 ```
 
 Add these dependencies to the application.
 
 ```toml
 [dependencies]
-es-fluent = "=0.23.0"
-es-fluent-manager-embedded = "=0.23.0"
+es-fluent = "=0.24.0"
+es-fluent-manager-embedded = "=0.24.0"
 gpui-kit = "=1.0.0"
-gpui-es-fluent = "0.8"
+gpui-es-fluent = "0.9"
 unic-langid = "0.9.6"
 
 [build-dependencies]
-es-fluent-build = "=0.23.0"
+es-fluent-build = "=0.24.0"
 ```
 
 Use GPUI through `gpui-kit`; it pins and re-exports the matching published GPUI
