@@ -63,8 +63,23 @@ gpui_es_fluent::change_locale(cx, french)?;
 cx.notify();
 ```
 
-GPUI globals do not automatically rerender entities. Call `cx.notify()` on the
-owning `gpui_kit::Context<T>` after a successful change, as shown above.
+For a single view, call `cx.notify()` on its `gpui_kit::Context<T>` as shown
+above. If several views display translated text, each can observe `I18n` so
+that a switch in one view refreshes the others. Subscribe once when creating
+the view and store the returned `gpui_kit::Subscription` in a field on it.
+
+```rust,ignore
+let subscription = cx.observe_global::<gpui_es_fluent::I18n>(|_, cx| cx.notify());
+```
+
+`change_locale` and `replace_with_language` notify observers on success,
+even when the selected locale is already active. Keep locale selection in
+the user action handler. Calling either helper unconditionally from an
+`I18n` observer can trigger the same observer again in a loop.
+
+A rejected locale leaves the previous translations in place and sends no
+notification. Selecting a language directly on the embedded manager bypasses
+GPUI, so notify the affected views yourself in that case.
 
 ## Track a typed language choice
 

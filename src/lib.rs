@@ -52,6 +52,8 @@ impl I18n {
 
     /// Selects the active language on the underlying manager.
     ///
+    /// Use [`change_locale`] to notify GPUI observers of an installed global.
+    ///
     /// # Errors
     ///
     /// Returns [`LocalizationError`] when the manager cannot select `language`.
@@ -63,6 +65,11 @@ impl I18n {
     }
 
     /// Localizes a generated message through the underlying manager.
+    ///
+    /// # Panics
+    ///
+    /// Panics if a strict message cannot be resolved. Use
+    /// [`Self::try_localize_message`] to handle missing translations.
     pub fn localize_message<T>(&self, message: &T) -> String
     where
         T: FluentMessage + ?Sized,
@@ -79,6 +86,11 @@ impl I18n {
     }
 
     /// Localizes a generated label through the underlying manager.
+    ///
+    /// # Panics
+    ///
+    /// Panics if a strict label cannot be resolved. Use
+    /// [`Self::try_localize_label`] to handle missing translations.
     pub fn localize_label<T>(&self) -> String
     where
         T: FluentLabel,
@@ -141,7 +153,7 @@ impl<L: Language> gpui_kit::Global for CurrentLanguage<L> {}
 /// Returns [`EmbeddedInitError`] when no [`I18n`] global exists and the embedded
 /// localization manager cannot be initialized.
 pub fn init(cx: &mut App) -> Result<(), EmbeddedInitError> {
-    if cx.try_global::<I18n>().is_none() {
+    if !cx.has_global::<I18n>() {
         cx.set_global(I18n::new()?);
     }
     Ok(())
@@ -157,7 +169,7 @@ pub fn init_with_language(
     cx: &mut App,
     language: impl Into<LanguageIdentifier>,
 ) -> Result<(), EmbeddedInitError> {
-    if cx.try_global::<I18n>().is_none() {
+    if !cx.has_global::<I18n>() {
         cx.set_global(I18n::new_with_language(language)?);
     }
     Ok(())
@@ -179,10 +191,20 @@ pub fn replace_with_language(
     Ok(())
 }
 
+#[track_caller]
+fn installed_i18n(cx: &App) -> &I18n {
+    cx.try_global::<I18n>()
+        .expect("gpui-es-fluent I18n global is not installed")
+}
+
 /// Changes the active locale on the installed [`I18n`] global.
 ///
 /// This expects [`init`], [`init_with_language`], or [`replace_with_language`] to
-/// have installed the global first.
+/// have installed the global first. Every successful selection queues a GPUI
+/// notification for [`I18n`], even when the locale is already active. Calling
+/// this function unconditionally from an [`I18n`] observer can cause a
+/// notification loop. A failed selection preserves the previous translations
+/// and sends no notification.
 ///
 /// # Errors
 ///
@@ -192,11 +214,16 @@ pub fn replace_with_language(
 /// # Panics
 ///
 /// Panics when no [`I18n`] global has been installed.
+#[track_caller]
 pub fn change_locale(
     cx: &mut App,
     language: impl Into<LanguageIdentifier>,
 ) -> Result<(), LocalizationError> {
-    cx.global::<I18n>().select_language(language)
+    installed_i18n(cx).select_language(language)?;
+    // The manager uses interior mutability. GPUI queues global notifications
+    // on mutable access, so wait until selection has succeeded.
+    let _ = cx.global_mut::<I18n>();
+    Ok(())
 }
 
 /// Attempts to localize `message` with the installed [`I18n`] global.
@@ -219,14 +246,12 @@ where
 /// Panics when no global is installed or a message using the strict missing-message
 /// policy cannot be resolved. Messages generated with `fallback-str` return their
 /// source-name fallback when the global exists but the resource is missing.
+#[track_caller]
 pub fn localize_message<T>(cx: &impl Borrow<App>, message: &T) -> String
 where
     T: FluentMessage + ?Sized,
 {
-    cx.borrow()
-        .try_global::<I18n>()
-        .map(|i18n| i18n.localize_message(message))
-        .unwrap_or_else(|| panic!("gpui-es-fluent I18n global is not installed"))
+    installed_i18n(cx.borrow()).localize_message(message)
 }
 
 /// Attempts to localize a generated label with the installed [`I18n`] global.
@@ -247,14 +272,12 @@ where
 /// Panics when no global is installed or a label using the strict missing-message
 /// policy cannot be resolved. Labels generated with `fallback-str` return their
 /// source-name fallback when the global exists but the resource is missing.
+#[track_caller]
 pub fn localize_label<T>(cx: &impl Borrow<App>) -> String
 where
     T: FluentLabel,
 {
-    cx.borrow()
-        .try_global::<I18n>()
-        .map(I18n::localize_label::<T>)
-        .unwrap_or_else(|| panic!("gpui-es-fluent I18n global is not installed"))
+    installed_i18n(cx.borrow()).localize_label::<T>()
 }
 
 #[cfg(feature = "component")]
@@ -310,7 +333,8 @@ pub fn init_from_component_locale(cx: &mut App) -> Result<(), ComponentLocaleErr
 #[cfg(feature = "component")]
 /// Sets GPUI Kit's component locale and replaces the [`I18n`] global to match it.
 ///
-/// Both states remain unchanged if validation or initialization fails.
+/// Successful replacement notifies [`I18n`] observers. Both states remain
+/// unchanged if validation or initialization fails.
 ///
 /// # Errors
 ///
@@ -338,6 +362,8 @@ pub fn set_component_locale(
 /// Syncs the installed [`I18n`] global from the current GPUI Kit component locale.
 ///
 /// The parsed language is returned even when no [`I18n`] global is installed.
+/// This helper takes a shared context and does not notify global observers.
+/// Notify the affected views after a successful switch.
 ///
 /// # Errors
 ///
@@ -365,7 +391,6 @@ mod tests {
     use std::mem::DropGuard;
     #[cfg(feature = "component")]
     use std::sync::Mutex;
-    use std::sync::Once;
     use unic_langid::langid;
 
     const TEST_DOMAIN: &str = "gpui-es-fluent-test";
@@ -381,7 +406,6 @@ mod tests {
         }],
     };
     static TEST_MODULE: TestModule = TestModule;
-    static INVENTORY_ONCE: Once = Once::new();
 
     es_fluent_manager_embedded::__inventory::submit!(&TEST_MODULE as &dyn I18nModuleRegistration);
 
@@ -478,12 +502,6 @@ mod tests {
         }
     }
 
-    fn force_inventory_link() {
-        INVENTORY_ONCE.call_once(|| {
-            let _ = &TEST_MODULE;
-        });
-    }
-
     fn static_key(id: &'static str) -> StaticFluentMessageKey {
         es_fluent::registry::__macro::static_message_key(
             TEST_DOMAIN,
@@ -503,7 +521,6 @@ mod tests {
 
     #[test]
     fn i18n_facade_delegates_to_embedded_manager() {
-        force_inventory_link();
         let i18n = I18n::new_with_language(language("en-US")).unwrap();
 
         assert_eq!(
@@ -521,7 +538,6 @@ mod tests {
 
     #[test]
     fn installed_manager_retains_and_shares_its_language() {
-        force_inventory_link();
         let manager = EmbeddedI18n::try_new_with_language(language("en-US")).unwrap();
 
         with_test_app(|cx| {
@@ -540,7 +556,6 @@ mod tests {
 
     #[test]
     fn i18n_can_initialize_before_a_language_is_selected() {
-        force_inventory_link();
         let i18n = I18n::new().unwrap();
 
         assert_eq!(i18n.try_localize_message(&TestMessage), None);
@@ -577,16 +592,28 @@ mod tests {
     #[should_panic(expected = "gpui-es-fluent I18n global is not installed")]
     fn app_localize_message_panics_without_i18n_global() {
         with_test_app(|cx| {
-            cx.update(|cx| {
-                localize_message(&*cx, &TestMessage);
-            })
+            cx.update(|cx| localize_message(cx, &TestMessage));
+        });
+    }
+
+    #[test]
+    #[should_panic(expected = "gpui-es-fluent I18n global is not installed")]
+    fn app_localize_label_panics_without_i18n_global() {
+        with_test_app(|cx| {
+            cx.update(|cx| localize_label::<TestLabel>(cx));
+        });
+    }
+
+    #[test]
+    #[should_panic(expected = "gpui-es-fluent I18n global is not installed")]
+    fn change_locale_panics_without_i18n_global() {
+        with_test_app(|cx| {
+            cx.update(|cx| change_locale(cx, language("fr"))).unwrap();
         });
     }
 
     #[test]
     fn init_installs_i18n_once_and_change_locale_updates_it() {
-        force_inventory_link();
-
         with_test_app(|cx| {
             cx.update(|cx| {
                 init(cx).unwrap();
@@ -606,9 +633,36 @@ mod tests {
     }
 
     #[test]
-    fn language_initialization_preserves_existing_global_until_replace() {
-        force_inventory_link();
+    fn change_locale_notifies_global_observers_only_on_success() {
+        use gpui_kit::AppContext as _;
 
+        with_test_app(|cx| {
+            let observed = cx.update(|cx| {
+                init_with_language(cx, language("en-US")).unwrap();
+                cx.new(|cx| {
+                    cx.observe_global::<I18n>(|messages: &mut Vec<String>, cx| {
+                        messages.push(localize_message(cx, &TestMessage));
+                    })
+                    .detach();
+                    Vec::new()
+                })
+            });
+
+            cx.update(|cx| change_locale(cx, language("de")))
+                .unwrap_err();
+            cx.read(|cx| assert!(observed.read(cx).is_empty()));
+
+            cx.update(|cx| change_locale(cx, language("fr"))).unwrap();
+            cx.read(|cx| assert_eq!(observed.read(cx), &["Bonjour du test"]));
+
+            // Reselecting the active language is also a successful request.
+            cx.update(|cx| change_locale(cx, language("fr"))).unwrap();
+            cx.read(|cx| assert_eq!(observed.read(cx), &["Bonjour du test", "Bonjour du test"]));
+        });
+    }
+
+    #[test]
+    fn language_initialization_preserves_existing_global_until_replace() {
         with_test_app(|cx| {
             cx.update(|cx| {
                 init_with_language(cx, language("en-US")).unwrap();
@@ -625,7 +679,6 @@ mod tests {
 
     #[test]
     fn language_selection_errors_are_returned_by_wrappers() {
-        force_inventory_link();
         let i18n = I18n::new_with_language(language("en-US")).unwrap();
 
         assert_matches!(
@@ -644,8 +697,6 @@ mod tests {
 
     #[test]
     fn failed_replacement_preserves_existing_translations() {
-        force_inventory_link();
-
         with_test_app(|cx| {
             cx.update(|cx| {
                 init_with_language(cx, language("fr")).unwrap();
@@ -695,7 +746,6 @@ mod tests {
     #[test]
     fn init_from_component_locale_uses_current_component_locale() {
         let _guard = component_locale_lock();
-        force_inventory_link();
         gpui_kit::component::set_locale("en-US");
 
         with_test_app(|cx| {
@@ -714,7 +764,6 @@ mod tests {
     #[test]
     fn set_component_locale_updates_component_and_i18n() {
         let _guard = component_locale_lock();
-        force_inventory_link();
 
         with_test_app(|cx| {
             cx.update(|cx| {
@@ -736,7 +785,6 @@ mod tests {
     #[test]
     fn set_component_locale_preserves_state_when_initialization_fails() {
         let _guard = component_locale_lock();
-        force_inventory_link();
         gpui_kit::component::set_locale("en-US");
 
         with_test_app(|cx| {
@@ -767,7 +815,6 @@ mod tests {
     #[test]
     fn sync_component_locale_updates_i18n_when_global_exists() {
         let _guard = component_locale_lock();
-        force_inventory_link();
 
         with_test_app(|cx| {
             cx.update(|cx| {
@@ -784,7 +831,6 @@ mod tests {
     #[test]
     fn failed_sync_preserves_translations_and_leaves_external_locale_untouched() {
         let _guard = component_locale_lock();
-        force_inventory_link();
 
         with_test_app(|cx| {
             cx.update(|cx| {

@@ -23,9 +23,11 @@ build-script tracking, and embedded module registration.
 - `I18n` wraps `es-fluent-manager-embedded` and implements `gpui_kit::Global`.
 - Typed message and label helpers work with any context borrowing `gpui_kit::App`.
   Their `try_*` counterparts return `None` when the global or translation is absent.
-- `init_with_language` preserves an installed global; `replace_with_language`
-  explicitly replaces it. After changing the locale, notify the owning view to
-  render the updated text.
+- `init_with_language` preserves an installed global. Use `change_locale` to
+  update it or `replace_with_language` to install a new one. Both notify
+  `I18n` observers on success, even when reselecting the active locale.
+  Refresh the view with `cx.notify()` in its observer. Unconditionally
+  selecting a locale there can trigger a notification loop.
 
 ## Features
 
@@ -86,9 +88,10 @@ fn translated_text(
 ```
 
 The result is the message rendered in the selected locale. The [maintained
-GPUI demo][demo] provides complete registration, typed messages, and a view;
-with `component` enabled, it uses `set_component_locale` to keep GPUI Kit's
-locale aligned. Its English heading is “One GPUI view, two locales”.
+GPUI demo][demo] provides complete registration, typed messages, and a view
+that observes `I18n`. With `component` enabled, it uses `set_component_locale`
+to keep GPUI Kit's locale aligned.
+Its English heading is “One GPUI view, two locales”.
 
 [ci-badge]: https://github.com/stayhydated/gpui-es-fluent/actions/workflows/ci.yml/badge.svg?branch=master
 [ci]: https://github.com/stayhydated/gpui-es-fluent/actions/workflows/ci.yml

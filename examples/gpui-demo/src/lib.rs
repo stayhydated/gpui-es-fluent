@@ -8,6 +8,8 @@ pub enum DemoMessages {
     Heading,
     Body,
     ChangeLocale,
+    /// The language tag offered by the button in this catalog.
+    ChangeLocaleTarget,
 }
 
 #[cfg(test)]
@@ -27,6 +29,7 @@ mod tests {
                     "One GPUI view, two locales",
                     "The text below comes from typed Fluent messages stored in GPUI global state.",
                     "Lire en français",
+                    "fr-FR",
                 ],
             ),
             (
@@ -35,6 +38,7 @@ mod tests {
                     "Une vue GPUI, deux langues",
                     "Le texte ci-dessous vient de messages Fluent typés stockés dans l’état global de GPUI.",
                     "Read in English",
+                    "en",
                 ],
             ),
             (
@@ -43,6 +47,7 @@ mod tests {
                     "One GPUI view, two locales",
                     "The text below comes from typed Fluent messages stored in GPUI global state.",
                     "Lire en français",
+                    "fr-FR",
                 ],
             ),
         ] {
@@ -52,6 +57,7 @@ mod tests {
                 DemoMessages::Heading,
                 DemoMessages::Body,
                 DemoMessages::ChangeLocale,
+                DemoMessages::ChangeLocaleTarget,
             ]
             .into_iter()
             .zip(expected)
