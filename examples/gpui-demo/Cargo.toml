@@ -17,8 +17,8 @@ test = true
 ui-tests = [ "gpui-kit/test-support" ]
 
 [dependencies]
-es-fluent = "=0.24.0"
-es-fluent-manager-embedded = "=0.24.0"
+es-fluent = "=0.24.1"
+es-fluent-manager-embedded = "=0.24.1"
 
 # The catalog library is also usable by consumers without a UI.
 [dev-dependencies]
@@ -34,7 +34,7 @@ wasm-bindgen = "0.2.131"
 crate-type = [ "cdylib", "rlib" ]
 
 [build-dependencies]
-es-fluent-build = "=0.24.0"
+es-fluent-build = "=0.24.1"
 
 [lints.rust]
 future_incompatible = "deny"

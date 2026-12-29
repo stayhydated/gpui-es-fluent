@@ -9,21 +9,21 @@ Use Rust 1.101.0 or newer and an existing GPUI application. Install the matching
 CLI so it can check messages derived with ES Fluent 0.24.
 
 ```sh
-cargo install es-fluent-cli --version '=0.24.0' --locked
+cargo install es-fluent-cli --version '=0.24.1' --locked
 ```
 
 Add these dependencies to the application.
 
 ```toml
 [dependencies]
-es-fluent = "=0.24.0"
-es-fluent-manager-embedded = "=0.24.0"
+es-fluent = "=0.24.1"
+es-fluent-manager-embedded = "=0.24.1"
 gpui-kit = "=1.0.0"
 gpui-es-fluent = "0.9"
 unic-langid = "0.9.6"
 
 [build-dependencies]
-es-fluent-build = "=0.24.0"
+es-fluent-build = "=0.24.1"
 ```
 
 Use GPUI through `gpui-kit`; it pins and re-exports the matching published GPUI
